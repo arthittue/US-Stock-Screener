@@ -387,6 +387,21 @@ def format_weekly(items):
     return "\n".join(lines)
 
 
+def format_weekly_messages(items):
+    """format_weekly แบ่งเป็นหลายฉบับ ≤ MAX_LEN ที่ขอบรายการ — ไม่มีสัญญาณ → []
+
+    วัดแบบ UTF-16 ตามที่ Telegram นับ (emoji นับ 2)
+    """
+    out = []
+    for block in (format_weekly(items) or "").split("\n\n"):
+        joined = f"{out[-1]}\n\n{block}" if out else block
+        if out and len(joined.encode("utf-16-le")) // 2 <= MAX_LEN:
+            out[-1] = joined
+        elif block:
+            out.append(block)
+    return out
+
+
 DR_PREMIUM_TH = 1.5             # |premium| เกินนี้ (%) ถึงติดป้ายแพง/ถูกกว่าปกติ
 
 

@@ -51,7 +51,7 @@ from bot.formatter import (
     format_stats,
     format_status,
     format_watch_detail,
-    format_weekly,
+    format_weekly_messages,
 )
 from bot.hot import classify_watch
 from bot.levels import below_low_5d
@@ -916,10 +916,10 @@ async def _send_weekly(bot, chat_id, notify_empty=False):
     await asyncio.to_thread(prefetch, [s["symbol"] for s in signals], 250, client)
     items = await asyncio.to_thread(
         build_weekly_items, signals, lambda sym: _weekly_get_prices(client, sym))
-    msg = format_weekly(items)
-    if msg:
+    messages = format_weekly_messages(items)
+    for msg in messages:
         await bot.send_message(chat_id=chat_id, text=msg)
-    elif notify_empty:
+    if not messages and notify_empty:
         await bot.send_message(
             chat_id=chat_id,
             text=f"ยังไม่มีหุ้นเกรด A/B ที่แจ้งใน {SIGNAL_LOOKBACK_DAYS} วันล่าสุด")

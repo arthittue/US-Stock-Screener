@@ -91,3 +91,19 @@ def test_format_weekly_sl_marker():
 
 def test_format_weekly_empty_returns_none():
     assert format_weekly([]) is None
+
+
+def test_weekly_messages_fit_telegram_and_keep_every_item():
+    """ฤดูงบ พ.ย. 2026: สรุป US ยาวเกิน 4096 → Telegram ปฏิเสธ 5 อาทิตย์ติด"""
+    from bot.formatter import format_weekly_messages
+    items = [_item(symbol=f"{i:05d}", sl_hit="2026-08-08", sl=95.0) for i in range(120)]
+    msgs = format_weekly_messages(items)
+    assert len(msgs) > 1
+    assert all(len(m.encode("utf-16-le")) // 2 <= 4096 for m in msgs)
+    assert "\n\n".join(msgs) == format_weekly(items)        # ครบทุกตัว ลำดับเดิม ไม่ผ่ากลางรายการ
+
+
+def test_weekly_messages_short_and_empty():
+    from bot.formatter import format_weekly_messages
+    assert format_weekly_messages([_item()]) == [format_weekly([_item()])]
+    assert format_weekly_messages([]) == []

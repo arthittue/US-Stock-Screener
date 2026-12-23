@@ -26,6 +26,8 @@ Single-context — `CONTEXT.md` + `docs/adr/` ที่ราก repo ดู `do
 `durable_jobs.py` mark ข้อความเป็น `uncertain` เมื่อ Telegram timeout เพราะ timeout อาจเกิด**หลัง**
 Telegram รับไปแล้ว → payload เดิมโดน `DeliveryReviewRequired` งานตายจนกว่าคนจะตัดสิน
 เป็นพฤติกรรมที่ตั้งใจ (ห้ามเปลี่ยนให้ส่งซ้ำอัตโนมัติ — จะยิงซ้ำของที่ถึงแล้ว)
+ข้อยกเว้นเดียว (23 ธ.ค. 2026): ต่อ Telegram ไม่ติดตั้งแต่แรก (`ConnectError`/`ConnectTimeout`/`PoolTimeout`) =
+ข้อความไม่เคยออกจากเครื่อง → `pending` ให้ catch-up ส่งใหม่เองได้ · read timeout และอื่น ๆ ยังเป็น `uncertain`
 
 **เครื่องมือคือ `tools/recover_jobs.py`** (ไฟล์เดียวกันเป๊ะทั้ง repo US และ HK เหมือน `durable_jobs.py`):
 รันเปล่า = ดูรายการที่รอตรวจ · `--confirm-sent <ID>` = เห็นใน Telegram แล้ว ไม่ส่งซ้ำ ·

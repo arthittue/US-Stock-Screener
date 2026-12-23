@@ -16,6 +16,14 @@ _current=contextvars.ContextVar('durable_bot',default=None)
 class DeliveryReviewRequired(RuntimeError):
     pass
 
+# httpx ล้มก่อนเปิดการเชื่อมต่อได้ = คำขอไม่เคยออกจากเครื่อง (PTB ห่อไว้ใน __cause__)
+_NEVER_SENT=('ConnectError','ConnectTimeout','PoolTimeout')
+
+def _safe_to_retry(error):
+    """True เมื่อรู้แน่ว่า Telegram ไม่ได้รับข้อความ — นอกนั้นต้องให้คนตรวจก่อนส่งซ้ำ"""
+    return (type(error).__name__ in ('RetryAfter','BadRequest','Forbidden')
+            or type(error.__cause__).__name__ in _NEVER_SENT)
+
 def _alive(pid):
     try:os.kill(pid,0);return True
     except (OSError,ValueError):return False
@@ -79,8 +87,8 @@ class DurableBot:
         try:
             result=await getattr(self.bot,method)(*args,**kwargs)
         except BaseException as error:
-            # Timeout อาจเกิดหลัง Telegram รับแล้ว จึงไม่ส่งซ้ำอัตโนมัติแบบเดา
-            state='pending' if type(error).__name__ in ('RetryAfter','BadRequest','Forbidden') else 'uncertain'
+            # Timeout ตอนรอคำตอบอาจเกิดหลัง Telegram รับแล้ว จึงไม่ส่งซ้ำอัตโนมัติแบบเดา
+            state='pending' if _safe_to_retry(error) else 'uncertain'
             with self.ledger.connect() as c:c.execute('UPDATE messages SET state=?,updated=? WHERE id=?',(state,time.time(),key))
             raise
         with self.ledger.connect() as c:c.execute('UPDATE messages SET state=?,updated=? WHERE id=?',('sent',time.time(),key))

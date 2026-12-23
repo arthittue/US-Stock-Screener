@@ -74,3 +74,12 @@ def test_weekly_job_refreshes_store_to_35_days(env, monkeypatch):
                           today)]
     assert sent == ["1"]
     assert env.bot.sent == []
+
+
+def test_send_weekly_sends_every_part(env, monkeypatch):
+    monkeypatch.setattr(main, "signals_since", lambda days: [])
+    monkeypatch.setattr(main, "prefetch", lambda *a, **k: None)
+    monkeypatch.setattr(main, "build_weekly_items", lambda signals, get: [])
+    monkeypatch.setattr(main, "format_weekly_messages", lambda items: ["part1", "part2"], raising=False)
+    asyncio.run(main._send_weekly(env.bot, "1", notify_empty=True))
+    assert env.bot.sent == ["part1", "part2"]
